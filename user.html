@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>E-commerce Special Offer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Roboto', Arial, sans-serif; margin: 0; background-color: white; }
+        .top-header { padding: 10px 20px; background-color: white; box-shadow: 0 2px 4px rgba(0,0,0,0.1); font-weight: 700; font-size: 1.1em; }
+        .toolbar { background-color: #222; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
+        .toolbar .special-offer { font-weight: 700; font-size: 1.5em; letter-spacing: 0.5px; }
+        .toolbar .search-bar input { padding: 10px; border: none; border-radius: 20px; width: 220px; }
+        .main-container { padding: 10px; }
+        .slider-wrapper { max-width: 98%; margin: 15px auto; position: relative; }
+        .slider-container { position: relative; overflow: hidden; border-radius: 12px; aspect-ratio: 16 / 7; background-color: #e0e0e0; }
+        .slide { display: none; width: 100%; height: 100%; animation: fade 1.5s ease; }
+        @keyframes fade { from {opacity: .4} to {opacity: 1} }
+        .slide img { width: 100%; height: 100%; object-fit: cover; }
+        .dots-container { text-align: center; padding-top: 10px; }
+        .dot { cursor: pointer; height: 5px; width: 25px; margin: 0 4px; background-color: #bbb; border-radius: 3px; display: inline-block; transition: background-color 0.6s ease; }
+        .active-dot, .dot:hover { background-color: #717171; }
+        .category-features { margin-top: 30px; }
+        .category-features h2 { margin-left: 10px; margin-bottom: 15px; }
+        .category-list { display: flex; overflow-x: auto; padding: 5px 10px 15px 10px; scrollbar-width: none; }
+        .category-list::-webkit-scrollbar { display: none; }
+        
+        /* Category ka style naya (chhota) wala hi hai */
+        .category-item {
+            cursor: pointer;
+            flex-shrink: 0;
+            width: 70px; 
+            margin-right: 15px;
+            text-align: center;
+            transition: transform 0.2s;
+        }
+        .category-item:hover {
+            transform: scale(1.05);
+        }
+        .category-image-wrapper {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            overflow: hidden;
+            margin: 0 auto 8px auto;
+            border: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+        .category-item.active .category-image-wrapper {
+            border-color: #222;
+        }
+        .category-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .category-item .category-name {
+            font-size: 0.8em; 
+            font-weight: 500;
+            color: #333;
+        }
+        
+        /* === PRODUCT STYLE UPDATE (Wapas Original Jaisa Kar Diya Gaya Hai) === */
+        .product-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; padding: 0 5px; }
+        .product-item { background-color: #fff5f5; border-radius: 15px; overflow: hidden; transition: transform 0.2s; }
+        .product-item:hover { transform: translateY(-5px); box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .product-item a { text-decoration: none; color: #212121; }
+        .product-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+        
+        .product-info { padding: 12px; text-align: left; }
+        .product-title { font-size: 1em; font-weight: 500; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .product-price { font-size: 1.1em; font-weight: 700; color: #212121; margin: 4px 0; }
+        .product-label { display: inline-block; background-color: #d4edda; color: #155724; padding: 4px 8px; border-radius: 5px; font-size: 0.8em; font-weight: 700; margin-top: 4px; }
+        
+        @media (max-width: 600px) { .product-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; } .toolbar { flex-direction: column; gap: 10px; } }
+    </style>
+</head>
+<body>
+    <div class="toolbar">
+        <div class="special-offer"> SPECIAL OFFERS</div>
+        <div class="search-bar">
+            <input type="text" id="search-input" onkeyup="filterProducts()" placeholder="Search products...">
+        </div>
+    </div>
+    <div class="main-container">
+        <div class="slider-wrapper"> <div class="slider-container" id="banner-slider"></div> <div class="dots-container" id="dots-container"></div> </div>
+        <div class="category-features"> <h2>Categories</h2> <div class="category-list" id="category-list"></div> </div>
+        <div class="product-grid" id="product-grid"></div>
+    </div>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.10/firebase-database-compat.js"></script>
+    <script>
+        // --- Saara JavaScript code jaisa tha waisa hi hai, usmein koi badlav nahi ---
+        const firebaseConfig = {
+          apiKey: "AIzaSyAtVtt7Pfq767v4Cgm3SQKPAiXBbfQWvsY",
+          authDomain: "course-selling-46c34.firebaseapp.com",
+          databaseURL: "https://course-selling-46c34-default-rtdb.firebaseio.com",
+          projectId: "course-selling-46c34",
+          storageBucket: "course-selling-46c34.firebasestorage.app",
+          messagingSenderId: "807061137973",
+          appId: "1:807061137973:web:115eb68e0f23351b36df7c",
+          measurementId: "G-F48W4YCNE1"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        let allProducts = [];
+        
+        database.ref('products').on('value', (snapshot) => {
+            allProducts = [];
+            if (snapshot.exists()) {
+                snapshot.forEach((childSnapshot) => {
+                    const product = { id: childSnapshot.key, ...childSnapshot.val() };
+                    allProducts.push(product);
+                });
+            }
+        });
+        
+        database.ref('categories').on('value', (snapshot) => {
+            const categoryList = document.getElementById('category-list');
+            categoryList.innerHTML = ''; 
+
+            const allCatDiv = document.createElement('div');
+            allCatDiv.className = 'category-item active';
+            allCatDiv.setAttribute('data-category', 'All');
+            allCatDiv.innerHTML = `
+                <div class="category-image-wrapper">
+                    <img src="https://i.ibb.co/3tyXYNn/image-search-1756654958245.png" alt="All">
+                </div>
+                <div class="category-name">All</div>
+            `;
+            categoryList.appendChild(allCatDiv);
+
+            if (snapshot.exists()) {
+                snapshot.forEach((childSnapshot) => {
+                    const category = childSnapshot.val();
+                    const categoryDiv = document.createElement('div');
+                    categoryDiv.className = 'category-item';
+                    categoryDiv.setAttribute('data-category', category.name);
+                    categoryDiv.innerHTML = `
+                        <div class="category-image-wrapper">
+                             <img src="${category.imageUrl}" alt="${category.name}">
+                        </div>
+                        <div class="category-name">${category.name}</div>
+                    `;
+                    categoryList.appendChild(categoryDiv);
+                });
+            }
+            filterProducts(); 
+        });
+
+        function renderProducts(productsToDisplay) {
+            const productGrid = document.getElementById('product-grid');
+            productGrid.innerHTML = '';
+            if (productsToDisplay.length === 0) {
+                productGrid.innerHTML = '<p style="grid-column: 1 / -1; text-align: center;">No products found.</p>';
+                return;
+            }
+            productsToDisplay.forEach(product => {
+                const productDiv = document.createElement('div');
+                productDiv.className = 'product-item';
+                productDiv.innerHTML = `
+                    <a href="${product.productLink || '#'}" target="_blank" rel="noopener noreferrer">
+                        <img src="${product.imageUrl}" alt="${product.title}">
+                        <div class="product-info">
+                            <div class="product-title">${product.title}</div>
+                            <div class="product-price">₹${product.price}</div>
+                            <div class="product-label">${product.label}</div>
+                        </div>
+                    </a>`;
+                productGrid.appendChild(productDiv);
+            });
+        }
+
+        function filterProducts() {
+            const searchInput = document.getElementById('search-input').value.toLowerCase();
+            const activeCategoryElement = document.querySelector('.category-item.active');
+            if (!activeCategoryElement) return; 
+            
+            const activeCategory = activeCategoryElement.getAttribute('data-category');
+            let filteredProducts = allProducts;
+            if (activeCategory !== 'All') {
+                filteredProducts = filteredProducts.filter(product => product.category === activeCategory);
+            }
+            if (searchInput) {
+                filteredProducts = filteredProducts.filter(product => 
+                    product.title.toLowerCase().includes(searchInput)
+                );
+            }
+            renderProducts(filteredProducts);
+        }
+        
+        document.getElementById('category-list').addEventListener('click', (e) => {
+            const clickedCategory = e.target.closest('.category-item');
+            if (clickedCategory) {
+                document.querySelectorAll('.category-item').forEach(item => item.classList.remove('active'));
+                clickedCategory.classList.add('active');
+                filterProducts();
+            }
+        });
+
+        let slideIndex = 1; let slideInterval;
+        const bannerSlider = document.getElementById('banner-slider');
+        const dotsContainer = document.getElementById('dots-container');
+        database.ref('banners').on('value', (snapshot) => {
+            bannerSlider.innerHTML = ''; dotsContainer.innerHTML = ''; let bannerCount = 0;
+            snapshot.forEach((childSnapshot) => {
+                bannerCount++; const banner = childSnapshot.val();
+                const slideDiv = document.createElement('div'); slideDiv.className = 'slide';
+                slideDiv.innerHTML = `<img src="${banner.imageUrl}" alt="Banner">`; bannerSlider.appendChild(slideDiv);
+                const dotSpan = document.createElement('span'); dotSpan.className = 'dot';
+                dotSpan.setAttribute('onclick', `currentSlide(${bannerCount})`); dotsContainer.appendChild(dotSpan);
+            });
+            slideIndex = 1; showSlides(slideIndex);
+        });
+        function plusSlides(n) { showSlides(slideIndex += n); }
+        function currentSlide(n) { showSlides(slideIndex = n); resetInterval(); }
+        function showSlides(n) {
+            let slides = document.getElementsByClassName("slide"); let dots = document.getElementsByClassName("dot");
+            if (slides.length === 0) return; if (n > slides.length) {slideIndex = 1} if (n < 1) {slideIndex = slides.length}
+            for (let i = 0; i < slides.length; i++) { slides[i].style.display = "none"; }
+            for (let i = 0; i < dots.length; i++) { dots[i].className = dots[i].className.replace(" active-dot", ""); }
+            slides[slideIndex-1].style.display = "block"; dots[slideIndex-1].className += " active-dot";
+        }
+        function resetInterval() { clearInterval(slideInterval); slideInterval = setInterval(() => plusSlides(1), 4000); }
+        resetInterval();
+    </script>
+</body>
+</html>
